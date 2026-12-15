@@ -1,0 +1,78 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email == 'theinfernalbeast@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 5 &&
+        email.size() <= 254 &&
+        email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$');
+    }
+
+    function isValidWaitlistEntry(data) {
+      return data.keys().hasAll(['email', 'source', 'market', 'notifyInbox', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'source', 'market', 'notifyInbox', 'createdAt']) &&
+        isValidEmail(data.email) &&
+        data.source is string &&
+        data.source.size() <= 20 &&
+        (data.source == 'hero' || data.source == 'waitlist-band') &&
+        data.market is string &&
+        data.market.size() == 3 &&
+        data.market == 'USA' &&
+        data.notifyInbox is string &&
+        data.notifyInbox.size() == 17 &&
+        data.notifyInbox == 'Moh@cinnavolt.com' &&
+        data.createdAt is timestamp;
+    }
+
+    match /waitlist/{entryId} {
+      allow get: if isAdmin() && isValidId(entryId);
+      allow list: if isAdmin();
+
+      // Public landing-page signup drop-box: strict validation + server timestamp enforcement
+      allow create: if isValidId(entryId) &&
+        isValidWaitlistEntry(incoming()) &&
+        incoming().createdAt == request.time;
+
+      // Admin-only correction/removal with immutable createdAt and full schema validation
+      allow update: if isAdmin() &&
+        isValidId(entryId) &&
+        isValidWaitlistEntry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'source', 'market', 'notifyInbox']);
+
+      allow delete: if isAdmin() && isValidId(entryId);
+    }
+  }
+}

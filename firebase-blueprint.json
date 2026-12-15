@@ -1,0 +1,50 @@
+{
+  "entities": {
+    "WaitlistEntry": {
+      "title": "WaitlistEntry",
+      "description": "Early-access email signup submitted from the Cinnavolt USA pre-launch landing page.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 254,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$",
+          "description": "Normalized lowercase email address of the early-access subscriber."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["hero", "waitlist-band"],
+          "description": "Landing page section where the visitor submitted their email."
+        },
+        "market": {
+          "type": "string",
+          "enum": ["USA"],
+          "description": "Target launch market for this waitlist entry."
+        },
+        "notifyInbox": {
+          "type": "string",
+          "enum": ["Moh@cinnavolt.com"],
+          "minLength": 17,
+          "maxLength": 17,
+          "description": "Notification target inbox for early-access waitlist entries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the signup was recorded."
+        }
+      },
+      "required": ["email", "source", "market", "notifyInbox", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/waitlist/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/WaitlistEntry"
+      },
+      "description": "Public write-only drop-box for USA early-access signups; reads, updates, and deletes restricted strictly to the verified project admin."
+    }
+  }
+}

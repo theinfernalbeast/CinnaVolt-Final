@@ -1,0 +1,6 @@
+{
+  "name": "Cinnavolt",
+  "description": "Cinnavolt — The kick of cinnamon in a 75 mL (2.5 fl oz) 200 mg caffeine energy shot. Early access for the upcoming USA launch.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
